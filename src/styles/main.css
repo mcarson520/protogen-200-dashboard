@@ -1,0 +1,32 @@
+.v-application,
+.v-application input,
+.v-application button {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.v-application {
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-display { font-size: 32px; line-height: 40px; font-weight: 600; }
+.ff-title { font-size: 18px; line-height: 24px; font-weight: 600; }
+.ff-section-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ff-body { font-size: 14px; line-height: 20px; font-weight: 400; }
+.ff-label { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ff-caption { font-size: 12px; line-height: 16px; font-weight: 400; }
+
+.ff-card {
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgb(var(--v-theme-border));
+  border-radius: 12px !important;
+}
+
+.ff-container {
+  max-width: 1440px;
+  padding: 24px 32px;
+}
+
+.v-application :focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
