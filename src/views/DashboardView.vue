@@ -7,9 +7,11 @@ import OnTimeRateChart from '@/components/OnTimeRateChart.vue'
 import RegionalPerformanceTable from '@/components/RegionalPerformanceTable.vue'
 import ExceptionsPanel from '@/components/ExceptionsPanel.vue'
 import TopDelayedLanes from '@/components/TopDelayedLanes.vue'
+import RegionMap from '@/components/RegionMap.vue'
 import ChatPanel from '@/components/ChatPanel.vue'
 import { useDashboardData } from '@/composables/useDashboardData'
 import { useChatAnswers } from '@/composables/useChatAnswers'
+import { HUBS, HUB_LANES } from '@/data/regions'
 
 const dashboard = useDashboardData()
 const {
@@ -105,8 +107,36 @@ const year = meta.dataAsOf.slice(0, 4)
       </v-row>
 
       <v-row>
-        <v-col cols="12" lg="7" class="d-flex flex-column ga-6">
-          <RegionalPerformanceTable :rows="regionalRows" :selected-region="region" @select="region = $event" />
+        <v-col cols="12" lg="7">
+          <RegionalPerformanceTable
+            :rows="regionalRows"
+            :selected-region="region"
+            class="h-100"
+            @select="region = $event"
+          />
+        </v-col>
+        <v-col cols="12" lg="5">
+          <div class="ff-card map-card h-100">
+            <div class="d-flex align-center justify-space-between mb-4">
+              <div class="ff-section-header">
+                <v-icon icon="mdi-map-marker-radius-outline" size="20" />
+                <span class="ff-section-title">Regional on-time performance</span>
+              </div>
+              <span class="ff-caption text-muted">Click a region to filter</span>
+            </div>
+            <RegionMap
+              :regions="regionalRows"
+              :selected-region="region"
+              :hubs="HUBS"
+              :hub-lanes="HUB_LANES"
+              @select="region = $event"
+            />
+          </div>
+        </v-col>
+      </v-row>
+
+      <v-row>
+        <v-col cols="12" lg="7">
           <TopDelayedLanes :lanes="delayedLanes" :region-name="selectedRegionName" />
         </v-col>
         <v-col cols="12" lg="5">
@@ -127,6 +157,10 @@ const year = meta.dataAsOf.slice(0, 4)
 </template>
 
 <style scoped>
+.map-card {
+  padding: 24px;
+}
+
 .high-severity-badge {
   display: inline-flex;
   align-items: center;

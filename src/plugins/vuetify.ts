@@ -33,11 +33,13 @@ const fastforwardLight: ThemeDefinition = {
     'error-text': '#A8281F',
     info: '#2F80ED',
     'info-text': '#1A5FBF',
-    'region-northeast': '#0B2545',
-    'region-southeast': '#2F80ED',
-    'region-midwest': '#F26B1D',
-    'region-southwest': '#1E8E5A',
-    'region-west': '#8A94A6',
+    // Blues/grays only, so region colors never read as status (green/amber/red) or accent (orange).
+    // Ordered so each pair of neighbors in the stacked bar is ≥ 3:1 apart.
+    'region-northeast': '#2F80ED',
+    'region-southeast': '#0B2545',
+    'region-midwest': '#9CC3F5',
+    'region-southwest': '#5B6675',
+    'region-west': '#B4BDC9',
   },
   variables: {
     'border-color': '#E2E5EA',

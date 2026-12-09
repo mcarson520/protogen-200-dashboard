@@ -16,20 +16,22 @@ const props = defineProps<{
 
 const theme = useTheme()
 const colors = computed(() => theme.current.value.colors)
+const regionColor = (id: string) => colors.value[`region-${id}`] ?? colors.value.primary!
 const inRange = (i: number) => i >= props.activeStart && i <= props.activeEnd
 
 const chartData = computed<ChartData<'bar'>>(() => ({
   labels: props.labels,
   datasets: props.series.map((s, idx) => {
-    const color = colors.value[`region-${s.id}`] ?? colors.value.primary!
+    const color = regionColor(s.id)
     const isTop = idx === props.series.length - 1
     return {
       label: s.name,
       data: s.values,
       backgroundColor: s.values.map((_, i) => (inRange(i) ? color : withAlpha(color, 0.3))),
       hoverBackgroundColor: color,
-      borderColor: color,
-      borderWidth: 0,
+      // Thin white line between stacked segments keeps similar blues/grays apart.
+      borderColor: colors.value.surface,
+      borderWidth: idx === 0 ? 0 : { top: 0, right: 0, bottom: 1, left: 0 },
       borderRadius: isTop ? { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 } : 0,
       borderSkipped: false,
       maxBarThickness: 32,
@@ -69,8 +71,8 @@ const options = computed<ChartOptions<'bar'>>(() => ({
         generateLabels: (chart) =>
           chart.data.datasets.map((ds, i) => ({
             text: ds.label ?? '',
-            fillStyle: ds.borderColor as string,
-            strokeStyle: ds.borderColor as string,
+            fillStyle: regionColor(props.series[i]?.id ?? ''),
+            strokeStyle: regionColor(props.series[i]?.id ?? ''),
             fontColor: colors.value.muted,
             lineWidth: 0,
             pointStyle: 'circle',

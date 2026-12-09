@@ -42,6 +42,7 @@ The repo already has a working dashboard shell deployed on Vercel. It is a dark-
 - **Framework:** Vue 3 + Vite + TypeScript + Vue Router (already set up)
 - **Component library:** Vuetify 3, with Material Design Icons (`@mdi/font`)
 - **Charts:** Keep the chart library already in the project. Do not add a second one.
+- **Map:** `d3-geo` (`geoAlbersUsa` projection) + `topojson-client`, drawing `us-atlas`'s `states-10m.json` as an SVG. The state → region mapping, hubs and hub lanes live in `src/data/regions.ts`.
 - **Data:** A local JSON file at `src/data/metrics.json`. No API calls, no database.
 - **State:** Plain Vue (`ref`, `computed`). Do **not** add Pinia or any other state library.
 - **Do not add:** testing libraries, ESLint, Prettier, JSX, a backend, authentication, or extra routes.
@@ -194,10 +195,11 @@ Max content width **1440px**, centered. Page padding **32px** left/right, **24px
 │ (stacked bars by region)       │ (line + dashed 95% target line)     │     7 cols / 5 cols
 │                                │                                     │
 ├────────────────────────────────┼─────────────────────────────────────┤
-│ Regional performance           │ Open exceptions                     │  ← Detail row
-│ (table, 5 rows)                │ (list, sorted by severity)          │     7 cols / 5 cols
-├────────────────────────────────┤                                     │
-│ Top delayed lanes (5 rows)     │                                     │
+│ Regional performance           │ Regional on-time performance (map)  │  ← Region row
+│ (table, 5 rows)                │                                     │     7 cols / 5 cols
+├────────────────────────────────┼─────────────────────────────────────┤
+│ Top delayed lanes (5 rows)     │ Open exceptions                     │  ← Detail row
+│                                │ (list, sorted by severity)          │     7 cols / 5 cols
 └────────────────────────────────┴─────────────────────────────────────┘
 ```
 
@@ -236,7 +238,13 @@ Max content width **1440px**, centered. Page padding **32px** left/right, **24px
   - Show the first **8**, then a "Show all (37)" text button that expands the list in place. The card scrolls internally after expansion so the page layout doesn't jump.
   - Filters by region. Ignores the date filter.
   - Empty state (no exceptions for a region): `mdi-check-circle-outline` icon in success color + "No open exceptions in Southwest."
-- **Top delayed lanes** (under the Regional table, `lg="7"` column): header "Top delayed lanes" with `mdi-map-marker-path`, caption "Last 30 days · lowest on-time".
+- **Regional on-time performance** map (`lg="5"`, next to the Regional table, same height): reusable `RegionMap.vue`, an SVG of the real US states that resizes with its card.
+  - Each region is filled by its on-time status (On track / Watch / At risk colors at 85% opacity), with white 0.5px state borders and darker 1.5px borders between regions.
+  - Region name + on-time % label centered on each region (dark text with a white halo for contrast).
+  - 6 hubs (Chicago, Atlanta, Dallas, Los Angeles, Newark, Denver) as small navy dots joined by thin curved `accent` lane lines.
+  - Hover or keyboard focus shows a tooltip (region, on-time %, loads delivered, open exceptions). Clicking a region (or Enter/Space) sets the Region filter; the selected region gets a 2px navy outline and the others dim slightly.
+  - Small legend for the three status colors, plus hub and lane keys.
+- **Top delayed lanes** (`lg="7"`, next to Open exceptions): header "Top delayed lanes" with `mdi-map-marker-path`, caption "Last 30 days · lowest on-time".
   - 5 lanes with the lowest on-time rate, e.g. "Chicago → Denver" · region · carrier · loads, then on-time % with a small bar (80–100% scale) and a status dot + word (same thresholds as the Regional table).
   - Filters by region (shows up to 5 for that region). Ignores the date filter, like exceptions.
 
@@ -345,14 +353,14 @@ Light theme, set as the default. These tokens live in a custom Vuetify theme nam
 
 Text on filled colors: white on navy (15.4:1) and on red (5.2:1); dark text `#1C2530` on amber (6.8:1); **navy on orange** (5.1:1). White on orange is only 3.05:1, so selected chips use navy text.
 
-**Region colors** (charts and legends only):
+**Region colors** (charts and legends only). Blues and grays only, so a region never looks like a status color (green/amber/red) or the orange accent. They're ordered so neighboring segments in the stacked bar are at least 3:1 apart, and stacked segments are separated by a 1px white line.
 | Region | Hex |
 |---|---|
-| Northeast | `#0B2545` (navy) |
-| Southeast | `#2F80ED` (blue) |
-| Midwest | `#F26B1D` (orange) |
-| Southwest | `#1E8E5A` (green) |
-| West | `#8A94A6` (slate) |
+| Northeast | `#2F80ED` (blue) |
+| Southeast | `#0B2545` (navy) |
+| Midwest | `#9CC3F5` (light blue) |
+| Southwest | `#5B6675` (slate) |
+| West | `#B4BDC9` (light gray) |
 
 All text must meet WCAG AA contrast (4.5:1 for body text, 3:1 for large text) against its background.
 
