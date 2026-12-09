@@ -33,6 +33,11 @@ const trendColor = computed(() => {
   const good = (props.trendDirection === 'up') === props.higherIsBetter
   return good ? 'success' : 'error'
 })
+
+// Text uses the darker "-text" shade so small type meets WCAG AA on white.
+const trendTextClass = computed(() =>
+  trendColor.value === 'muted' ? 'text-muted' : `text-${trendColor.value}-text`,
+)
 </script>
 
 <template>
@@ -58,7 +63,7 @@ const trendColor = computed(() => {
 
     <div v-if="trendDirection && trendValue" class="d-flex align-center ga-1 mt-3 ff-caption">
       <v-icon :icon="trendIcon" size="16" :color="trendColor" />
-      <span :class="`text-${trendColor} font-weight-medium`">{{ trendValue }}</span>
+      <span :class="[trendTextClass, 'font-weight-medium']">{{ trendValue }}</span>
       <span v-if="trendLabel" class="text-muted">{{ trendLabel }}</span>
     </div>
   </div>

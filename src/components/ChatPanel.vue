@@ -57,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   <v-btn
     v-show="!open"
     icon="mdi-chat-processing-outline"
-    color="primary"
+    color="accent"
     size="x-large"
     elevation="6"
     class="chat-fab"
@@ -133,8 +133,8 @@ onBeforeUnmount(() => clearTimeout(timer))
             <v-btn
               icon="mdi-send"
               size="small"
-              variant="text"
-              color="primary"
+              variant="flat"
+              color="accent"
               :disabled="!draft.trim() || typing"
               aria-label="Send"
               @click="send()"

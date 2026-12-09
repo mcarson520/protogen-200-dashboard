@@ -82,7 +82,7 @@ const options = computed<ChartOptions<'bar'>>(() => ({
     tooltip: {
       callbacks: {
         title: (items) => `${items[0]?.label ?? ''} ${props.year}`,
-        label: (item) => `${item.dataset.label}: ${formatNumber(Number(item.raw))} shipments`,
+        label: (item) => `${item.dataset.label}: ${formatNumber(Number(item.raw))} loads`,
       },
     },
   },
@@ -91,9 +91,12 @@ const options = computed<ChartOptions<'bar'>>(() => ({
 
 <template>
   <div class="ff-card chart-card">
-    <div class="ff-section-title mb-4">Shipment volume by month</div>
+    <div class="ff-section-header mb-4">
+      <v-icon icon="mdi-package-variant" size="20" />
+      <span class="ff-section-title">Load volume by month</span>
+    </div>
     <div class="chart-card__canvas">
-      <Bar :data="chartData" :options="options" update-mode="none" aria-label="Shipment volume by month, stacked by region" />
+      <Bar :data="chartData" :options="options" update-mode="none" aria-label="Load volume by month, stacked by region" />
     </div>
   </div>
 </template>

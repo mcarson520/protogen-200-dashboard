@@ -31,9 +31,9 @@ The repo already has a working dashboard shell deployed on Vercel. It is a dark-
 - A row of 4 metric cards (currently Revenue, Visitors, Conversion rate, Orders)
 - Two side-by-side charts and one full-width chart below
 
-**Keep:** the dark theme, the overall card look (rounded dark cards on a darker background), the chart library already installed, and the general header-then-cards-then-charts structure.
+**Keep:** the chart library already installed, and the general header-then-cards-then-charts structure.
 
-**Replace:** all the e-commerce content (revenue, visitors, conversion, orders) with the FastForward logistics content defined below. Rename "My Dashboard" to the FastForward header described in Layout.
+**Replace:** all the e-commerce content (revenue, visitors, conversion, orders) with the FastForward logistics content defined below, and restyle the dark shell to the light logistics theme in Section 8. Rename "My Dashboard" to the FastForward header described in Layout.
 
 ---
 
@@ -77,7 +77,7 @@ Components should only *display* data. They receive data through props and shoul
 
 | Metric | Plain-language definition | How it's calculated | Format | Better when |
 |---|---|---|---|---|
-| **Total shipments** | Number of shipments delivered in the selected period | Sum of `shipments` for the filtered months and regions | `48,215` (comma separator, no decimals) | Higher |
+| **Loads delivered** | Number of loads (shipments) delivered in the selected period | Sum of `shipments` for the filtered months and regions | `48,215` (comma separator, no decimals) | Higher |
 | **On-time delivery rate** | Share of shipments that arrived on or before the promised date | Sum of `onTime` ÷ sum of `shipments` × 100 | `93.4%` (1 decimal) | Higher. **Target is 95%.** |
 | **Avg. transit time** | Average days from pickup to delivery | Shipment-weighted average of `avgTransitDays` | `2.8 days` (1 decimal) | Lower |
 | **Open exceptions** | Shipment problems not yet resolved (delays, damage, customs holds, etc.) | Count of rows in `exceptions` matching the region filter (exceptions are a "right now" snapshot and **ignore the date filter**) | `37` | Lower |
@@ -96,6 +96,7 @@ Components should only *display* data. They receive data through props and shoul
   "meta": {
     "company": "FastForward Logistics",
     "dataAsOf": "2026-12-31",
+    "lastUpdatedMinutesAgo": 6,
     "onTimeTarget": 95
   },
   "regions": [
@@ -121,16 +122,27 @@ Components should only *display* data. They receive data through props and shoul
   "exceptions": [
     {
       "id": "EX-10482",
-      "shipmentId": "FF-2026-884213",
+      "shipmentId": "FF-20481",
       "region": "midwest",
-      "type": "Weather delay",
+      "type": "Delayed",
       "severity": "high",
       "customer": "Northline Grocers",
+      "carrier": "Prairie Haul Co.",
       "openedDate": "2026-12-27",
       "status": "Investigating",
       "owner": "R. Patel"
     }
     // 30–40 rows total
+  ],
+  "loadsInTransit": {
+    "northeast": 1240, "southeast": 980, "midwest": 1050, "southwest": 620, "west": 1310
+  },
+  "lanes": [
+    {
+      "id": "chi-den", "origin": "Chicago", "destination": "Denver", "region": "midwest",
+      "carrier": "Prairie Haul Co.", "loads": 412, "onTime": 360
+    }
+    // 3 lanes per region, last-30-day totals
   ]
 }
 ```
@@ -149,12 +161,14 @@ Components should only *display* data. They receive data through props and shoul
 - **Avg. transit days:** between **1.8 and 4.0**.
 - `onTime` must always be less than `shipments`, and should be a whole number.
 - **Exceptions:**
-  - `type` is one of: `Weather delay`, `Carrier capacity`, `Damaged freight`, `Missed pickup`, `Address issue`, `Customs hold`, `Equipment failure`
+  - `type` is one of: `Delayed`, `Damaged`, `Customs hold`, `Missed pickup`
+  - `shipmentId` looks like `FF-20481`; `carrier` is a made-up carrier name (e.g. "Redline Freight", "Summit Linehaul")
   - `severity` is one of: `high`, `medium`, `low` (roughly 20% high, 45% medium, 35% low)
   - `status` is one of: `New`, `Investigating`, `Awaiting carrier`, `Awaiting customer`
   - `openedDate` between Dec 1 and Dec 31, 2026
   - West should have the most open exceptions; Southwest the fewest
   - Customer names must be **made up** and sound like plausible businesses (e.g. "Harbor Point Furniture," "Summit Medical Supply"). Owner names use first initial + last name.
+- **Lanes:** 3 per region, each with a made-up carrier, 200–500 loads and an on-time rate consistent with the region's personality.
 - **No real companies, people, or client data anywhere.**
 
 ---
@@ -169,58 +183,62 @@ Max content width **1440px**, centered. Page padding **32px** left/right, **24px
 ┌──────────────────────────────────────────────────────────────────────┐
 │  [logo] FastForward Logistics · Operations Overview    Data as of …  │  ← App bar (64px)
 ├──────────────────────────────────────────────────────────────────────┤
-│  Period: [ Full year 2026 ▾ ]   Region: (All)(NE)(SE)(MW)(SW)(W)  ⟲  │  ← Filter bar
+│  Period: [Full year ▾]  Region: (All)(NE)(SE)(MW)(SW)(W)  ⟲  ● Live │  ← Filter bar
 ├────────────────┬────────────────┬────────────────┬───────────────────┤
-│ Total          │ On-time        │ Avg. transit   │ Open              │
-│ shipments      │ delivery rate  │ time           │ exceptions        │  ← 4 MetricCards
+│ Loads          │ On-time        │ Avg. transit   │ Open              │
+│ delivered      │ delivery rate  │ time           │ exceptions        │  ← 4 MetricCards
 │ 612,480        │ 93.4%          │ 2.8 days       │ 37                │     (3 cols each)
 │ ↑ 4.2% vs prev │ ↓ 0.8 pts      │ ↓ 3.1%         │ ↓ 6               │
 ├────────────────┴───────────────┬┴────────────────┴───────────────────┤
-│ Shipment volume by month       │ On-time delivery rate               │  ← Charts row
+│ Load volume by month           │ On-time delivery rate               │  ← Charts row
 │ (stacked bars by region)       │ (line + dashed 95% target line)     │     7 cols / 5 cols
 │                                │                                     │
 ├────────────────────────────────┼─────────────────────────────────────┤
 │ Regional performance           │ Open exceptions                     │  ← Detail row
 │ (table, 5 rows)                │ (list, sorted by severity)          │     7 cols / 5 cols
+├────────────────────────────────┤                                     │
+│ Top delayed lanes (5 rows)     │                                     │
 └────────────────────────────────┴─────────────────────────────────────┘
 ```
 
 ### 5.1 App bar
-- Height 64px, flat (no shadow), 1px bottom border in the border color.
-- Left: a truck or route icon (`mdi-truck-fast-outline`) in the primary color, then **"FastForward Logistics"** (title style), a thin divider dot, then **"Operations Overview"** in secondary text color.
-- Right: **"Data as of Dec 31, 2026"** in caption style, secondary text color. Value comes from `meta.dataAsOf`.
+- Height 64px, flat, navy (`primary`) background. Wordmark and right-side date as described in Section 8.1.1.
+- Right: **"Data as of Dec 31, 2026"** in caption style. Value comes from `meta.dataAsOf`.
 
 ### 5.2 Filter bar
 - Sits directly under the app bar, inside the content area (not a card, no background).
-- Left: **Period** dropdown. Then **Region** chip group. Far right: a **"Reset filters"** text button with `mdi-restore` icon, only visible when a filter is not on its default.
+- Left: **Period** dropdown. Then **Region** chip group. Right: a **"Reset filters"** text button with `mdi-restore` icon (only visible when a filter is not on its default), then a **"Live · updated 6 min ago"** caption with a small green (`success`) dot. The minutes come from `meta.lastUpdatedMinutesAgo`.
 - Full spec in Section 7.
 
 ### 5.3 KPI row
 - 4 `MetricCard`s, equal width (`cols="12" sm="6" lg="3"`).
-- Order (left to right, most to least important): Total shipments → On-time delivery rate → Avg. transit time → Open exceptions.
+- Order (left to right, most to least important): Loads delivered → On-time delivery rate → Avg. transit time → Open exceptions.
 - All 4 cards are the same height.
 
 ### 5.4 Charts row
-- **Shipment volume by month** (`lg="7"`): vertical **stacked bar** chart, one bar per month, stacked by region using the region colors. Y-axis formatted as `10K, 20K…`. Legend below the chart. When a single region is selected, show a single-color bar in that region's color (not stacked).
-- **On-time delivery rate** (`lg="5"`): **line chart** by month. Y-axis from **85% to 100%** (not 0–100, or the changes become invisible). Add a **dashed horizontal line at 95%** labeled "Target 95%" in the warning color. Points below the target are drawn in the error color; points at or above in the primary color.
+- **Load volume by month** (`lg="7"`): vertical **stacked bar** chart, one bar per month, stacked by region using the region colors. Y-axis formatted as `10K, 20K…`. Legend below the chart. When a single region is selected, show a single-color bar in that region's color (not stacked).
+- **On-time delivery rate** (`lg="5"`): **line chart** by month. Y-axis from **85% to 100%** (not 0–100, or the changes become invisible). Add a **dashed horizontal line at 95%** labeled "Target 95%": the line in `accent` orange, the label in `accent-text`. Points below the target are drawn in the error color; points at or above in the primary color.
 - Chart card height: **360px**.
 - Months **outside** the selected period stay visible but are dimmed to 30% opacity, so the year's context isn't lost.
 
 ### 5.5 Detail row
 - **Regional performance** (`lg="7"`): a `v-table` with columns:
-  `Region` · `Shipments` · `On-time %` · `Avg. transit` · `Open exceptions` · `Status`
+  `Region` · `Loads` · `On-time %` · `Avg. transit` · `Open exceptions` · `Status`
   - Numbers are right-aligned. Text is left-aligned.
   - `Status` is a small dot + word: **On track** (success, on-time ≥ 95%), **Watch** (warning, 92–94.9%), **At risk** (error, < 92%).
   - Default sort: by on-time %, lowest first (problems on top).
-  - When a single region is selected in the filter, that row is highlighted (primary color at 20% opacity background, plus a 3px primary accent bar on its left edge) and the other rows stay visible. This lets the VP compare.
+  - When a single region is selected in the filter, that row is highlighted (navy `primary` at 8% opacity background, plus a 3px navy accent bar on its left edge and a bold region name) and the other rows stay visible. This lets the VP compare.
   - Clicking a row sets the Region filter to that region.
 - **Open exceptions** (`lg="5"`): a list, not a table.
   - Header: "Open exceptions" + a count badge.
-  - Each row: severity chip (High / Medium / Low) · exception type (bold) · region name and customer (secondary text) · "Opened 4 days ago" (caption, right-aligned).
+  - Each row: severity chip (High / Medium / Low: tinted background with the matching `-text` color) · exception type (bold) · shipment ID and carrier (e.g. "FF-20481 · Redline Freight") · region and customer (caption, secondary) · "Opened 4 days ago" (caption, right-aligned).
   - Sorted by severity (high first), then oldest first.
   - Show the first **8**, then a "Show all (37)" text button that expands the list in place. The card scrolls internally after expansion so the page layout doesn't jump.
   - Filters by region. Ignores the date filter.
   - Empty state (no exceptions for a region): `mdi-check-circle-outline` icon in success color + "No open exceptions in Southwest."
+- **Top delayed lanes** (under the Regional table, `lg="7"` column): header "Top delayed lanes" with `mdi-map-marker-path`, caption "Last 30 days · lowest on-time".
+  - 5 lanes with the lowest on-time rate, e.g. "Chicago → Denver" · region · carrier · loads, then on-time % with a small bar (80–100% scale) and a status dot + word (same thresholds as the Regional table).
+  - Filters by region (shows up to 5 for that region). Ignores the date filter, like exceptions.
 
 ---
 
@@ -246,9 +264,9 @@ One component, used 4 times. Everything that changes between cards is a prop.
 | `loading` | boolean | no | `false` | Shows a skeleton placeholder in place of the value |
 
 ### Icons per card
-- Total shipments: `mdi-package-variant-closed`
-- On-time delivery rate: `mdi-clock-check-outline`
-- Avg. transit time: `mdi-truck-delivery-outline`
+- Loads delivered: `mdi-package-variant`
+- On-time delivery rate: `mdi-truck-fast`
+- Avg. transit time: `mdi-map-marker-path`
 - Open exceptions: `mdi-alert-circle-outline`
 
 ### Card anatomy (top to bottom)
@@ -258,15 +276,15 @@ One component, used 4 times. Everything that changes between cards is a prop.
 4. 4px gap
 5. `caption` (caption style, secondary color)
 6. 12px gap
-7. Trend row: arrow icon (`mdi-arrow-up` / `mdi-arrow-down` / `mdi-minus`) + `trendValue` in the trend color, then `trendLabel` in secondary color
+7. Trend row: arrow icon (`mdi-arrow-up` / `mdi-arrow-down` / `mdi-minus`) in the trend color + `trendValue` in the matching `-text` shade, then `trendLabel` in secondary color
 
 Padding: **20px**. Min height: **152px**. Trend color is never the *only* signal; the arrow and the +/− sign must always be there.
 
 ### Card captions
-- Total shipments: "Delivered in period"
+- Loads delivered: "**X** loads in transit now" (from `loadsInTransit`, filtered by region)
 - On-time delivery rate: "Target 95%"
 - Avg. transit time: "Pickup to delivery"
-- Open exceptions: a notification-style badge, "⚠ **X** high severity" (error color on a tinted error background) when X > 0; plain "No high severity" otherwise
+- Open exceptions: a notification-style badge, "⚠ **X** high severity" (`error-text` on a 12% `error` tint) when X > 0; plain "No high severity" otherwise
 
 ---
 
@@ -280,14 +298,14 @@ Padding: **20px**. Min height: **152px**. Trend color is never the *only* signal
 ### 7.2 Region filter (chip group, `v-chip-group`)
 - Chips: **All regions** (default), Northeast, Southeast, Midwest, Southwest, West.
 - Single-select. One chip is always selected (clicking the active chip does nothing).
-- Selected chip: filled with primary color. Unselected: outlined, secondary text.
+- Selected chip: filled with `accent` orange, navy text. Unselected: outlined, secondary text.
 - Changing it updates **everything** on the page, including exceptions.
 
 ### 7.3 General behavior
 - Filters apply instantly. No "Apply" button.
 - Filter choices are saved in the URL (e.g. `?period=q3&region=west`) so a link can be shared and the browser back button works. If the URL has an invalid value, fall back to the default.
 - "Reset filters" returns both filters to default.
-- **Hover:** chart tooltips show the month, the exact value, and (on the stacked bar) the region. Table rows get a subtle hover background (white at 4% opacity). Cards do **not** have hover effects since they aren't clickable.
+- **Hover:** chart tooltips show the month, the exact value, and (on the stacked bar) the region. Table rows get a subtle hover background (navy at 4% opacity). Cards do **not** have hover effects since they aren't clickable.
 - **Keyboard:** every filter and clickable row can be reached with Tab and activated with Enter/Space. Focus rings must be visible.
 - No animations longer than 200ms. Charts may animate on first load only.
 
@@ -295,35 +313,53 @@ Padding: **20px**. Min height: **152px**. Trend color is never the *only* signal
 
 ## 8. Style
 
-**Mood:** calm, confident, "control room." Dense with information but never crowded. Color is used to signal status, not to decorate.
+**Mood:** light, traditional logistics: clean white cards on a cool grey page, a navy brand bar and safety-orange highlights. Dense with information but never crowded. Color signals status or the one thing to act on; it never decorates.
 
 ### 8.1 Theme
-Dark theme (matches the current shell). Set these as a custom Vuetify theme named `fastforwardDark` in the Vuetify plugin file, so colors live in one place and are not hard-coded in components.
+Light theme, set as the default. These tokens live in a custom Vuetify theme named `fastforwardLight` in the Vuetify plugin file, so colors are in one place and not hard-coded in components.
 
 | Token | Hex | Use |
 |---|---|---|
-| `background` | `#0F1217` | Page background |
-| `surface` | `#181C23` | Cards, app bar |
-| `surface-variant` | `#222731` | Table header, chip outlines, skeletons |
-| `border` | `#2A303B` | 1px borders and dividers |
-| `on-surface` (text primary) | `#E8EAED` | Values, titles |
-| text secondary | `#9AA3B2` | Labels, captions, axis text |
-| `primary` | `#7C8CF8` | Brand accent, selected chip, links, focus ring |
-| `success` | `#4ADE80` | Good trend, On track |
-| `warning` | `#FBBF24` | Target line, Watch, medium severity |
-| `error` | `#F87171` | Bad trend, At risk, high severity |
-| `info` | `#60A5FA` | Low severity |
+| `background` | `#F5F6F8` | Page background |
+| `surface` | `#FFFFFF` | Cards, chat panel header/footer |
+| `surface-variant` | `#EEF1F4` | Table header, count badges, progress-bar tracks |
+| `border` | `#E2E5EA` | 1px card borders and dividers |
+| `on-surface` (text) | `#1C2530` | Values, titles, body text |
+| `muted` (secondary text) | `#5B6675` | Labels, captions, axis text |
+| `primary` | `#0B2545` (navy) | App bar, on-time line, links, focus ring, chat user bubbles |
+| `accent` | `#F26B1D` (safety orange) | **Only** primary buttons, selected filter chips, the 95% target line, and the chat button |
+| `success` | `#1E8E5A` | On track, good trend, "Live" dot |
+| `warning` | `#E0A100` | Watch, medium severity |
+| `error` | `#C8372D` | At risk, bad trend, high severity |
+| `info` | `#2F80ED` | Low severity |
 
-**Region colors** (charts and legends only; each is distinguishable on the dark background):
+**Text-safe shades.** Orange, green, amber and blue are under 4.5:1 on white, so they are used as-is only for fills, dots, bars and lines. Any *text* in those hues uses a darker shade of the same hue:
+
+| Token | Hex | Contrast on white |
+|---|---|---|
+| `accent-text` | `#B5470A` | 5.4:1 (e.g. "Target 95%" chart label) |
+| `success-text` | `#167347` | 5.9:1 (good trends) |
+| `warning-text` | `#8A6300` | 5.4:1 (medium severity chip) |
+| `error-text` | `#A8281F` | 7.0:1 (bad trends, high severity) |
+| `info-text` | `#1A5FBF` | 6.1:1 (low severity chip) |
+
+Text on filled colors: white on navy (15.4:1) and on red (5.2:1); dark text `#1C2530` on amber (6.8:1); **navy on orange** (5.1:1). White on orange is only 3.05:1, so selected chips use navy text.
+
+**Region colors** (charts and legends only):
 | Region | Hex |
 |---|---|
-| Northeast | `#7C8CF8` (indigo) |
-| Southeast | `#38BDF8` (sky) |
-| Midwest | `#FB923C` (orange) |
-| Southwest | `#F472B6` (pink) |
-| West | `#2DD4BF` (teal) |
+| Northeast | `#0B2545` (navy) |
+| Southeast | `#2F80ED` (blue) |
+| Midwest | `#F26B1D` (orange) |
+| Southwest | `#1E8E5A` (green) |
+| West | `#8A94A6` (slate) |
 
 All text must meet WCAG AA contrast (4.5:1 for body text, 3:1 for large text) against its background.
+
+### 8.1.1 Brand
+- **App bar:** navy (`primary`) background. Wordmark = orange double-chevron icon (`mdi-chevron-double-right`) + **"FastForward Logistics"** in white, a faint dot, then "Operations Overview" in white at 78% opacity. "Data as of …" on the right, same 78% white.
+- **Logistics wording:** "Loads delivered", "Loads in transit", "Lanes", "Carriers". Exception types are **Delayed**, **Damaged**, **Customs hold**, **Missed pickup**.
+- **Icons:** truck (`mdi-truck-fast`), container (`mdi-package-variant`), route (`mdi-map-marker-path`) and warehouse (`mdi-warehouse`) on KPI cards and section headers. Section-header icons are 20px navy.
 
 ### 8.2 Typography
 Font: **Inter** (load from Google Fonts, fall back to `system-ui, sans-serif`). Set it as Vuetify's default font. All numbers use `font-variant-numeric: tabular-nums` so digits line up and don't jiggle when filters change.
@@ -332,17 +368,17 @@ Font: **Inter** (load from Google Fonts, fall back to `system-ui, sans-serif`). 
 |---|---|---|---|
 | Display | 32 / 40px | 600 | KPI values |
 | Title | 18 / 24px | 600 | App bar company name |
-| Section title | 16 / 24px | 600 | Card headings ("Shipment volume by month") |
+| Section title | 16 / 24px | 600 | Card headings ("Load volume by month") |
 | Body | 14 / 20px | 400 | Table cells, list items |
 | Label | 14 / 20px | 500 | KPI labels, chip text |
 | Caption | 12 / 16px | 400 | Captions, axis labels, timestamps |
 
-Sentence case everywhere ("On-time delivery rate", not "On-Time Delivery Rate"). No all-caps except severity chips, which may use 11px uppercase with 0.5px letter spacing.
+Sentence case everywhere ("On-time delivery rate", not "On-Time Delivery Rate"). No all-caps except severity chips and card status badges, which use 11px uppercase with 0.5px letter spacing.
 
 ### 8.3 Spacing, shape, elevation
 - **8px spacing system.** All gaps and padding are multiples of 4, preferably 8 (8, 12, 16, 20, 24, 32).
-- Card corner radius: **12px**. Chips and buttons: **8px**. Severity chips: fully rounded.
-- Cards: `surface` background + 1px `border`, **no drop shadows** (`elevation="0"`, `variant="flat"`).
+- Card corner radius: **8px**. Chips and buttons: **8px**. Severity chips and badges: fully rounded.
+- Cards: white `surface` + 1px `border` + a subtle shadow (`0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04)`). **No gradients.**
 - Card inner padding: 20px for MetricCards, 24px for chart and detail cards.
 - Charts: gridlines in `border` color at 50% opacity, horizontal only. No chart borders. Bar corner radius 4px (top only). Line width 2px, points 4px.
 
@@ -354,12 +390,12 @@ Sentence case everywhere ("On-time delivery rate", not "On-Time Delivery Rate").
 - Exporting, printing, or downloading
 - Real data, APIs, or a database
 - Multiple pages
-- Light mode
+- Dark mode (see Nice to haves)
 
 ---
 
 ## 10. Nice to haves (only after everything above works)
-1. **Light mode toggle** in the app bar, with a matching `fastforwardLight` theme.
+1. **Dark mode toggle** in the app bar, with a matching `fastforwardDark` theme.
 2. **Responsive tablet/mobile layout:** cards stack 2-up at 600–1279px and 1-up under 600px; region chips become a dropdown under 600px.
 3. **Sparklines** inside each MetricCard (tiny 12-month line under the value).
 4. **Exception detail drawer:** clicking an exception opens a right-side `v-navigation-drawer` with all its fields.

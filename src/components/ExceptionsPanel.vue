@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const VISIBLE = 8
-const SEVERITY_COLOR: Record<Severity, string> = { high: 'error', medium: 'warning', low: 'info' }
+const SEVERITY_LABEL: Record<Severity, string> = { high: 'High', medium: 'Medium', low: 'Low' }
 
 const expanded = ref(false)
 watch(() => props.regionName, () => (expanded.value = false))
@@ -22,7 +22,8 @@ const opened = (days: number) =>
 
 <template>
   <div class="ff-card detail-card d-flex flex-column">
-    <div class="d-flex align-center ga-2 mb-4">
+    <div class="ff-section-header mb-4">
+      <v-icon icon="mdi-alert-circle-outline" size="20" />
       <span class="ff-section-title">Open exceptions</span>
       <span class="count-badge ff-caption">{{ exceptions.length }}</span>
     </div>
@@ -35,18 +36,13 @@ const opened = (days: number) =>
     <template v-else>
       <ul :class="['exception-list', { 'exception-list--expanded': expanded }]">
         <li v-for="e in visible" :key="e.id" class="exception">
-          <v-chip
-            :color="SEVERITY_COLOR[e.severity]"
-            variant="tonal"
-            size="x-small"
-            rounded="pill"
-            class="severity-chip"
-          >
-            {{ e.severity }}
-          </v-chip>
+          <span :class="['severity-chip', `severity-chip--${e.severity}`]">{{ SEVERITY_LABEL[e.severity] }}</span>
           <div class="exception__text">
             <div class="ff-label">{{ e.type }}</div>
-            <div class="ff-body text-muted text-truncate">{{ e.regionName }} · {{ e.customer }}</div>
+            <div class="ff-body text-truncate">
+              <span class="exception__id">{{ e.shipmentId }}</span> · {{ e.carrier }}
+            </div>
+            <div class="ff-caption text-muted text-truncate">{{ e.regionName }} · {{ e.customer }}</div>
           </div>
           <span class="ff-caption text-muted text-no-wrap">{{ opened(e.daysOpen) }}</span>
         </li>
@@ -88,7 +84,7 @@ const opened = (days: number) =>
 }
 
 .exception-list--expanded {
-  max-height: 504px;
+  max-height: 600px;
   overflow-y: auto;
 }
 
@@ -109,12 +105,35 @@ const opened = (days: number) =>
   min-width: 0;
 }
 
+.exception__id {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .severity-chip {
   justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 11px;
+  line-height: 16px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+}
+
+.severity-chip--high {
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error-text));
+}
+
+.severity-chip--medium {
+  background: rgba(var(--v-theme-warning), 0.12);
+  color: rgb(var(--v-theme-warning-text));
+}
+
+.severity-chip--low {
+  background: rgba(var(--v-theme-info), 0.12);
+  color: rgb(var(--v-theme-info-text));
 }
 
 .empty {

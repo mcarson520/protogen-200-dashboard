@@ -19,12 +19,15 @@ const STATUS: Record<RegionStatus, { label: string; color: string }> = {
 
 <template>
   <div class="ff-card detail-card">
-    <div class="ff-section-title mb-4">Regional performance</div>
+    <div class="ff-section-header mb-4">
+      <v-icon icon="mdi-warehouse" size="20" />
+      <span class="ff-section-title">Regional performance</span>
+    </div>
     <v-table density="comfortable" class="regional-table">
       <thead>
         <tr>
           <th class="text-left">Region</th>
-          <th class="text-right">Shipments</th>
+          <th class="text-right">Loads</th>
           <th class="text-right">On-time %</th>
           <th class="text-right">Avg. transit</th>
           <th class="text-right">Open exceptions</th>
@@ -63,7 +66,6 @@ const STATUS: Record<RegionStatus, { label: string; color: string }> = {
 
 <style scoped>
 .detail-card {
-  height: 100%;
   padding: 24px;
 }
 
@@ -81,11 +83,11 @@ const STATUS: Record<RegionStatus, { label: string; color: string }> = {
 }
 
 .regional-table :deep(th:first-child) {
-  border-top-left-radius: 8px;
+  border-top-left-radius: 6px;
 }
 
 .regional-table :deep(th:last-child) {
-  border-top-right-radius: 8px;
+  border-top-right-radius: 6px;
 }
 
 .regional-table__row {
@@ -93,12 +95,12 @@ const STATUS: Record<RegionStatus, { label: string; color: string }> = {
 }
 
 .regional-table__row:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--v-theme-primary), 0.04);
 }
 
 .regional-table__row--selected,
 .regional-table__row--selected:hover {
-  background: rgba(var(--v-theme-primary), 0.2);
+  background: rgba(var(--v-theme-primary), 0.08);
 }
 
 .regional-table__row--selected td:first-child {

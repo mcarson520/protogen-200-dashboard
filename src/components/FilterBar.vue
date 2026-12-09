@@ -9,6 +9,7 @@ const props = defineProps<{
   regions: Region[]
   region: RegionFilter
   showReset: boolean
+  liveLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -75,7 +76,7 @@ function onRegion(value: unknown) {
           :key="opt.value"
           :value="opt.value"
           :variant="region === opt.value ? 'flat' : 'outlined'"
-          :color="region === opt.value ? 'primary' : undefined"
+          :color="region === opt.value ? 'accent' : undefined"
           :class="['ff-label', { 'filter-bar__chip--idle': region !== opt.value }]"
           rounded="lg"
         >
@@ -84,16 +85,22 @@ function onRegion(value: unknown) {
       </v-chip-group>
     </div>
 
-    <v-btn
-      v-if="showReset"
-      variant="text"
-      prepend-icon="mdi-restore"
-      rounded="lg"
-      class="ms-auto text-none ff-label"
-      @click="emit('reset')"
-    >
-      Reset filters
-    </v-btn>
+    <div class="d-flex align-center ga-4 ms-auto">
+      <v-btn
+        v-if="showReset"
+        variant="text"
+        prepend-icon="mdi-restore"
+        rounded="lg"
+        class="text-none ff-label"
+        @click="emit('reset')"
+      >
+        Reset filters
+      </v-btn>
+      <span v-if="liveLabel" class="filter-bar__live ff-caption text-muted">
+        <span class="filter-bar__live-dot" aria-hidden="true" />
+        {{ liveLabel }}
+      </span>
+    </div>
   </div>
 </template>
 
@@ -106,6 +113,21 @@ function onRegion(value: unknown) {
 .filter-bar__period {
   width: 220px;
   flex: none;
+}
+
+.filter-bar__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.filter-bar__live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-success));
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-success), 0.18);
 }
 
 .filter-bar__chip--idle {

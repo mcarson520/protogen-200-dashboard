@@ -48,7 +48,7 @@ const chartData = computed<ChartData<'line'>>(() => ({
     {
       label: `Target ${props.target}%`,
       data: props.labels.map(() => props.target),
-      borderColor: colors.value.warning,
+      borderColor: colors.value.accent,
       borderWidth: 1.5,
       borderDash: [6, 4],
       pointRadius: 0,
@@ -64,7 +64,7 @@ const targetLabel: Plugin<'line'> = {
     if (y === undefined) return
     const { ctx, chartArea } = chart
     ctx.save()
-    ctx.fillStyle = colors.value.warning!
+    ctx.fillStyle = colors.value['accent-text']!
     ctx.font = "500 12px 'Inter', system-ui, sans-serif"
     ctx.textAlign = 'right'
     ctx.textBaseline = 'bottom'
@@ -106,7 +106,10 @@ const options = computed<ChartOptions<'line'>>(() => ({
 
 <template>
   <div class="ff-card chart-card">
-    <div class="ff-section-title mb-4">On-time delivery rate</div>
+    <div class="ff-section-header mb-4">
+      <v-icon icon="mdi-truck-fast" size="20" />
+      <span class="ff-section-title">On-time delivery rate</span>
+    </div>
     <div class="chart-card__canvas">
       <Line
         :data="chartData"

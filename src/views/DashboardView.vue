@@ -6,6 +6,7 @@ import ShipmentVolumeChart from '@/components/ShipmentVolumeChart.vue'
 import OnTimeRateChart from '@/components/OnTimeRateChart.vue'
 import RegionalPerformanceTable from '@/components/RegionalPerformanceTable.vue'
 import ExceptionsPanel from '@/components/ExceptionsPanel.vue'
+import TopDelayedLanes from '@/components/TopDelayedLanes.vue'
 import ChatPanel from '@/components/ChatPanel.vue'
 import { useDashboardData } from '@/composables/useDashboardData'
 import { useChatAnswers } from '@/composables/useChatAnswers'
@@ -30,6 +31,8 @@ const {
   regionalRows,
   exceptions,
   highSeverityCount,
+  delayedLanes,
+  lastUpdatedLabel,
 } = dashboard
 
 const chat = useChatAnswers(dashboard)
@@ -48,6 +51,7 @@ const year = meta.dataAsOf.slice(0, 4)
         :period-options="periodOptions"
         :regions="regions"
         :show-reset="!isDefault"
+        :live-label="lastUpdatedLabel"
         class="mb-6"
         @reset="reset"
       />
@@ -101,8 +105,9 @@ const year = meta.dataAsOf.slice(0, 4)
       </v-row>
 
       <v-row>
-        <v-col cols="12" lg="7">
+        <v-col cols="12" lg="7" class="d-flex flex-column ga-6">
           <RegionalPerformanceTable :rows="regionalRows" :selected-region="region" @select="region = $event" />
+          <TopDelayedLanes :lanes="delayedLanes" :region-name="selectedRegionName" />
         </v-col>
         <v-col cols="12" lg="5">
           <ExceptionsPanel :exceptions="exceptions" :region-name="selectedRegionName" />
@@ -128,8 +133,8 @@ const year = meta.dataAsOf.slice(0, 4)
   gap: 4px;
   padding: 2px 8px 2px 6px;
   border-radius: 999px;
-  background: rgba(var(--v-theme-error), 0.16);
-  color: rgb(var(--v-theme-error));
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error-text));
   font-weight: 600;
 }
 </style>

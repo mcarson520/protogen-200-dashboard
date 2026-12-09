@@ -1,8 +1,8 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import raw from '@/data/metrics.json'
-import type { MetricsData, OpenException, Region, RegionId, Severity } from '@/types/metrics'
-import { formatLongDate, formatSigned, parseIsoDate, type MetricFormat } from '@/utils/format'
+import type { Lane, MetricsData, OpenException, Region, RegionId, Severity } from '@/types/metrics'
+import { formatLongDate, formatNumber, formatSigned, parseIsoDate, type MetricFormat } from '@/utils/format'
 
 const data = raw as MetricsData
 
@@ -50,6 +50,13 @@ export interface RegionalRow {
   status: RegionStatus
 }
 
+export interface LaneRow extends Lane {
+  name: string
+  regionName: string
+  onTimeRate: number
+  status: RegionStatus
+}
+
 export interface ExceptionItem extends OpenException {
   regionName: string
   daysOpen: number
@@ -59,6 +66,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 const WATCH_THRESHOLD = 92
 const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 }
 const DAY_MS = 24 * 60 * 60 * 1000
+const TOP_LANES = 5
 
 const months = [...new Set(data.monthly.map((r) => r.month))].sort()
 const monthIndex = new Map(months.map((m, i) => [m, i]))
@@ -202,6 +210,12 @@ export function useDashboardData() {
   const regionExceptions = computed(() =>
     data.exceptions.filter((e) => region.value === 'all' || e.region === region.value),
   )
+  const loadsInTransit = computed(() =>
+    region.value === 'all'
+      ? Object.values(data.loadsInTransit).reduce((s, n) => s + n, 0)
+      : data.loadsInTransit[region.value],
+  )
+
   const highSeverityCount = computed(
     () => regionExceptions.value.filter((e) => e.severity === 'high').length,
   )
@@ -226,11 +240,11 @@ export function useDashboardData() {
     return [
       {
         key: 'shipments',
-        label: 'Total shipments',
+        label: 'Loads delivered',
         value: cur.shipments,
         format: 'number',
-        icon: 'mdi-package-variant-closed',
-        caption: 'Delivered in period',
+        icon: 'mdi-package-variant',
+        caption: `${formatNumber(loadsInTransit.value)} loads in transit now`,
         higherIsBetter: true,
         status: 'default',
         ...withTrend(a && b && trend(pctChange(a.shipments, b.shipments), 1, '%')),
@@ -240,7 +254,7 @@ export function useDashboardData() {
         label: 'On-time delivery rate',
         value: rate,
         format: 'percent',
-        icon: 'mdi-clock-check-outline',
+        icon: 'mdi-truck-fast',
         caption: `Target ${target}%`,
         higherIsBetter: true,
         ...onTimeStatus(rate),
@@ -251,7 +265,7 @@ export function useDashboardData() {
         label: 'Avg. transit time',
         value: avgTransit(cur),
         format: 'days',
-        icon: 'mdi-truck-delivery-outline',
+        icon: 'mdi-map-marker-path',
         caption: 'Pickup to delivery',
         higherIsBetter: false,
         status: 'default',
@@ -319,8 +333,29 @@ export function useDashboardData() {
       ),
   )
 
+  // Lanes are a rolling 30-day snapshot, so (like exceptions) they ignore the Period filter.
+  const delayedLanes = computed<LaneRow[]>(() =>
+    data.lanes
+      .filter((l) => region.value === 'all' || l.region === region.value)
+      .map((l) => {
+        const rate = Number(((l.onTime / l.loads) * 100).toFixed(1))
+        return {
+          ...l,
+          name: `${l.origin} → ${l.destination}`,
+          regionName: regionName(l.region),
+          onTimeRate: rate,
+          status: regionStatus(rate),
+        }
+      })
+      .sort((a, b) => a.onTimeRate - b.onTimeRate)
+      .slice(0, TOP_LANES),
+  )
+
+  const lastUpdatedLabel = `Live · updated ${data.meta.lastUpdatedMinutesAgo} min ago`
+
   return {
     meta: data.meta,
+    lastUpdatedLabel,
     dataAsOfLabel: formatLongDate(data.meta.dataAsOf),
     regions: data.regions,
     periodOptions,
@@ -339,5 +374,7 @@ export function useDashboardData() {
     regionalRows,
     exceptions,
     highSeverityCount,
+    delayedLanes,
+    loadsInTransit,
   }
 }

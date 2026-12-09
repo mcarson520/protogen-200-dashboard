@@ -1,13 +1,6 @@
 export type RegionId = 'northeast' | 'southeast' | 'midwest' | 'southwest' | 'west'
 
-export type ExceptionType =
-  | 'Weather delay'
-  | 'Carrier capacity'
-  | 'Damaged freight'
-  | 'Missed pickup'
-  | 'Address issue'
-  | 'Customs hold'
-  | 'Equipment failure'
+export type ExceptionType = 'Delayed' | 'Damaged' | 'Customs hold' | 'Missed pickup'
 
 export type Severity = 'high' | 'medium' | 'low'
 
@@ -19,6 +12,8 @@ export interface Meta {
   dataAsOf: string
   /** On-time delivery target, in percent */
   onTimeTarget: number
+  /** Minutes since the feed last refreshed (drives the "Live" label) */
+  lastUpdatedMinutesAgo: number
 }
 
 export interface Region {
@@ -42,10 +37,22 @@ export interface OpenException {
   type: ExceptionType
   severity: Severity
   customer: string
+  carrier: string
   /** ISO date, e.g. "2026-12-27" */
   openedDate: string
   status: ExceptionStatus
   owner: string
+}
+
+/** A lane is an origin → destination route; figures cover the last 30 days. */
+export interface Lane {
+  id: string
+  origin: string
+  destination: string
+  region: RegionId
+  carrier: string
+  loads: number
+  onTime: number
 }
 
 export interface MetricsData {
@@ -53,5 +60,7 @@ export interface MetricsData {
   regions: Region[]
   monthly: MonthlyMetric[]
   openExceptionsPriorMonth: Record<RegionId, number>
+  loadsInTransit: Record<RegionId, number>
   exceptions: OpenException[]
+  lanes: Lane[]
 }

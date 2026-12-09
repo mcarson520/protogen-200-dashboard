@@ -91,7 +91,7 @@ export function useChatAnswers(dash: Dashboard) {
 
   function volumeAnswer(): string {
     const k = kpi('shipments')
-    let text = `${capitalize(regionPhrase.value)}, we delivered ${formatNumber(k.value)} shipments ${periodPhrase.value}${trendText(k)}.`
+    let text = `${capitalize(regionPhrase.value)}, we delivered ${formatNumber(k.value)} loads ${periodPhrase.value}${trendText(k)}.`
     const months = monthsInRange()
     if (months.length > 1) {
       const totals = months.map((m) => ({
@@ -103,8 +103,9 @@ export function useChatAnswers(dash: Dashboard) {
     }
     if (dash.region.value === 'all') {
       const top = [...dash.regionalRows.value].sort((a, b) => b.shipments - a.shipments)[0]
-      if (top) text += ` ${top.name} moved the most freight (${formatNumber(top.shipments)}).`
+      if (top) text += ` ${top.name} moved the most freight (${formatNumber(top.shipments)} loads).`
     }
+    text += ` ${formatNumber(dash.loadsInTransit.value)} loads are in transit right now.`
     return text
   }
 
@@ -149,7 +150,7 @@ export function useChatAnswers(dash: Dashboard) {
     const config: Record<RankMetric, { name: string; value: (r: RegionalRow) => number; fmt: (r: RegionalRow) => string; higherIsBetter: boolean }> = {
       onTime: { name: 'on-time delivery', value: (r) => r.onTimeRate, fmt: (r) => pct(r.onTimeRate), higherIsBetter: true },
       transit: { name: 'transit time', value: (r) => r.avgTransitDays, fmt: (r) => days(r.avgTransitDays), higherIsBetter: false },
-      volume: { name: 'shipment volume', value: (r) => r.shipments, fmt: (r) => `${formatNumber(r.shipments)} shipments`, higherIsBetter: true },
+      volume: { name: 'load volume', value: (r) => r.shipments, fmt: (r) => `${formatNumber(r.shipments)} loads`, higherIsBetter: true },
       exceptions: { name: 'open exceptions', value: (r) => r.openExceptions, fmt: (r) => `${r.openExceptions} open exceptions`, higherIsBetter: false },
     }
     const c = config[metric]
@@ -184,7 +185,7 @@ export function useChatAnswers(dash: Dashboard) {
   function regionAnswer(id: RegionId): string {
     const row = dash.regionalRows.value.find((r) => r.id === id)
     if (!row) return fallbackAnswer()
-    return `${row.name} ${periodPhrase.value}: ${formatNumber(row.shipments)} shipments, ${pct(row.onTimeRate)} on time (${STATUS_LABEL[row.status]}), ${days(row.avgTransitDays)} average transit, and ${row.openExceptions} open exceptions.`
+    return `${row.name} ${periodPhrase.value}: ${formatNumber(row.shipments)} loads delivered, ${pct(row.onTimeRate)} on time (${STATUS_LABEL[row.status]}), ${days(row.avgTransitDays)} average transit, and ${row.openExceptions} open exceptions.`
   }
 
   function overviewAnswer(): string {
@@ -192,7 +193,15 @@ export function useChatAnswers(dash: Dashboard) {
     const o = kpi('onTime')
     const t = kpi('transit')
     const e = kpi('exceptions')
-    return `Here's the snapshot ${regionPhrase.value} ${periodPhrase.value}: ${formatNumber(s.value)} shipments, ${pct(o.value)} on time (target ${dash.onTimeTarget}%), ${days(t.value)} average transit, and ${e.value} open exceptions.`
+    return `Here's the snapshot ${regionPhrase.value} ${periodPhrase.value}: ${formatNumber(s.value)} loads delivered, ${pct(o.value)} on time (target ${dash.onTimeTarget}%), ${days(t.value)} average transit, and ${e.value} open exceptions.`
+  }
+
+  function lanesAnswer(): string {
+    const lanes = dash.delayedLanes.value
+    const where = dash.region.value === 'all' ? '' : ` in ${dash.selectedRegionName.value}`
+    if (lanes.length === 0) return `There are no tracked lanes${where}.`
+    const lines = lanes.map((l, i) => `${i + 1}. ${l.name}: ${pct(l.onTimeRate)} on time (${l.carrier}, ${formatNumber(l.loads)} loads)`)
+    return `Most delayed lanes${where} over the last 30 days:\n${lines.join('\n')}`
   }
 
   function fallbackAnswer(): string {
@@ -200,7 +209,8 @@ export function useChatAnswers(dash: Dashboard) {
       "I'm not sure how to answer that one yet. I can help with questions like:",
       '• Which region is at risk?',
       '• How is on-time delivery trending?',
-      "• What's our shipment volume?",
+      "• What's our load volume?",
+      '• Which lanes are most delayed?',
       '• How is transit time looking?',
       '• Summarize open exceptions',
       '• Which region performs best (or worst)?',
@@ -212,7 +222,7 @@ export function useChatAnswers(dash: Dashboard) {
     if (has(q, ['exception', 'issue', 'problem', 'incident'])) return 'exceptions'
     if (has(q, ['on time', 'ontime', 'late\\b', 'delay', 'delivery rate', 'otd'])) return 'onTime'
     if (has(q, ['transit', 'speed', 'fast\\b', 'faster', 'fastest', 'slow', 'days'])) return 'transit'
-    if (has(q, ['volume', 'shipment', 'freight', 'busiest', 'moved'])) return 'volume'
+    if (has(q, ['volume', 'shipment', 'load', 'freight', 'busiest', 'moved'])) return 'volume'
     return null
   }
 
@@ -221,6 +231,7 @@ export function useChatAnswers(dash: Dashboard) {
     const metric = detectMetric(q)
     const mentioned = dash.regions.filter((r) => new RegExp(`\\b${r.name.toLowerCase()}\\b`).test(q))
 
+    if (has(q, ['lane', 'route', 'corridor'])) return lanesAnswer()
     if (has(q, ['best', 'top\\b', 'strongest', 'leading', 'star\\b'])) return rankAnswer('best', metric ?? 'onTime')
     if (has(q, ['worst', 'weakest', 'lowest', 'bottom'])) return rankAnswer('worst', metric ?? 'onTime')
     if (has(q, ['risk', 'struggl', 'trouble', 'concern', 'fire'])) return riskAnswer()
@@ -235,7 +246,7 @@ export function useChatAnswers(dash: Dashboard) {
   }
 
   const welcome =
-    "Hi! I'm your FastForward assistant. Ask me about shipment volume, on-time delivery, transit time, open exceptions, or how a region is doing. My answers follow the Period and Region filters on the dashboard."
+    "Hi! I'm your FastForward assistant. Ask me about load volume, on-time delivery, transit time, delayed lanes, open exceptions, or how a region is doing. My answers follow the Period and Region filters on the dashboard."
 
   return { answer, contextLabel, welcome, suggestions: CHAT_SUGGESTIONS }
 }
