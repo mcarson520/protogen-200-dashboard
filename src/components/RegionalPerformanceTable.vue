@@ -98,7 +98,12 @@ const STATUS: Record<RegionStatus, { label: string; color: string }> = {
 
 .regional-table__row--selected,
 .regional-table__row--selected:hover {
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), 0.2);
+}
+
+.regional-table__row--selected td:first-child {
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
+  font-weight: 600;
 }
 
 .regional-table__row:focus-visible {

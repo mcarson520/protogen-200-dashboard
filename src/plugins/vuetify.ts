@@ -21,7 +21,7 @@ const fastforwardDark: ThemeDefinition = {
     info: '#60A5FA',
     'region-northeast': '#7C8CF8',
     'region-southeast': '#38BDF8',
-    'region-midwest': '#A78BFA',
+    'region-midwest': '#FB923C',
     'region-southwest': '#F472B6',
     'region-west': '#2DD4BF',
   },

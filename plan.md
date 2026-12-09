@@ -212,7 +212,7 @@ Max content width **1440px**, centered. Page padding **32px** left/right, **24px
   - Numbers are right-aligned. Text is left-aligned.
   - `Status` is a small dot + word: **On track** (success, on-time ≥ 95%), **Watch** (warning, 92–94.9%), **At risk** (error, < 92%).
   - Default sort: by on-time %, lowest first (problems on top).
-  - When a single region is selected in the filter, that row is highlighted (primary color at 12% opacity background) and the other rows stay visible. This lets the VP compare.
+  - When a single region is selected in the filter, that row is highlighted (primary color at 20% opacity background, plus a 3px primary accent bar on its left edge) and the other rows stay visible. This lets the VP compare.
   - Clicking a row sets the Region filter to that region.
 - **Open exceptions** (`lg="5"`): a list, not a table.
   - Header: "Open exceptions" + a count badge.
@@ -319,7 +319,7 @@ Dark theme (matches the current shell). Set these as a custom Vuetify theme name
 |---|---|
 | Northeast | `#7C8CF8` (indigo) |
 | Southeast | `#38BDF8` (sky) |
-| Midwest | `#A78BFA` (violet) |
+| Midwest | `#FB923C` (orange) |
 | Southwest | `#F472B6` (pink) |
 | West | `#2DD4BF` (teal) |
 
