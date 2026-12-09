@@ -1,6 +1,6 @@
 # FastForward Logistics — Operations Dashboard
 
-A single-screen, read-only operations dashboard prototype built with Vue 3, Vuetify 3 and Chart.js, using mock data from `src/data/metrics.json`. See [plan.md](./plan.md) for the full design brief.
+A single-screen, read-only operations dashboard prototype built with Vue 3, Vuetify 3 and Chart.js, using mock data from `src/data/metrics.json`. See [brief.md](./brief.md) for the full design brief.
 
 ## Recommended IDE Setup
 
