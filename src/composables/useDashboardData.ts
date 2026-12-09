@@ -330,6 +330,7 @@ export function useDashboardData() {
     region,
     isDefault,
     reset,
+    selectedPeriod,
     activeRange,
     selectedRegionName,
     kpis,

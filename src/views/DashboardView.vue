@@ -6,8 +6,11 @@ import ShipmentVolumeChart from '@/components/ShipmentVolumeChart.vue'
 import OnTimeRateChart from '@/components/OnTimeRateChart.vue'
 import RegionalPerformanceTable from '@/components/RegionalPerformanceTable.vue'
 import ExceptionsPanel from '@/components/ExceptionsPanel.vue'
+import ChatPanel from '@/components/ChatPanel.vue'
 import { useDashboardData } from '@/composables/useDashboardData'
+import { useChatAnswers } from '@/composables/useChatAnswers'
 
+const dashboard = useDashboardData()
 const {
   meta,
   dataAsOfLabel,
@@ -27,7 +30,9 @@ const {
   regionalRows,
   exceptions,
   highSeverityCount,
-} = useDashboardData()
+} = dashboard
+
+const chat = useChatAnswers(dashboard)
 
 const year = meta.dataAsOf.slice(0, 4)
 </script>
@@ -105,6 +110,15 @@ const year = meta.dataAsOf.slice(0, 4)
       </v-row>
     </v-container>
   </v-main>
+
+  <ChatPanel
+    title="Ask FastForward"
+    subtitle="AI assistant"
+    :context="chat.contextLabel.value"
+    :welcome="chat.welcome"
+    :suggestions="chat.suggestions"
+    :answer="chat.answer"
+  />
 </template>
 
 <style scoped>
